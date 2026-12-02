@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WristAR Try-On</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='%23e0a96d'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23fff'/%3E%3Cpath d='M16 10v6l4 2' stroke='%23222' stroke-width='2' fill='none'/%3E%3C/svg%3E" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <main id="stage">
+      <div id="viewport">
+        <canvas id="gl"></canvas>
+        <canvas id="debug"></canvas>
+        <div id="status" class="status">Starting…</div>
+        <div id="hud">
+          <span id="fps">-- fps</span>
+          <span id="trackState" class="pill">no hand</span>
+        </div>
+        <div id="startOverlay" class="overlay">
+          <div class="overlay-card">
+            <h1>WristAR</h1>
+            <p>Real-time watch &amp; tattoo try-on. Hold your forearm up with the back of your hand facing the camera.</p>
+            <div class="overlay-actions">
+              <button id="btnStartCam" class="primary">Start camera</button>
+              <button id="btnStartDemo">Demo without camera</button>
+            </div>
+            <p class="small">Everything runs locally in your browser. No video leaves this computer.</p>
+          </div>
+        </div>
+      </div>
+      <div id="toolbar">
+        <button id="btnSnap" title="Save a snapshot (S)">📷 Snapshot</button>
+        <button id="btnMode" title="Switch camera / demo">🎥 Camera</button>
+        <select id="camSelect" title="Camera"></select>
+        <label class="chk"><input type="checkbox" id="chkDebug" /> Landmarks</label>
+        <label class="chk"><input type="checkbox" id="chkMirror" checked /> Mirror</label>
+      </div>
+    </main>
+
+    <aside id="panel">
+      <nav class="tabs">
+        <button data-tab="watch" class="active">Watches</button>
+        <button data-tab="tattoo">Tattoos</button>
+        <button data-tab="track">Tracking</button>
+      </nav>
+
+      <!-- WATCH TAB -->
+      <section class="tab active" id="tab-watch">
+        <div class="row-between">
+          <h2>Watch</h2>
+          <label class="switch"><input type="checkbox" id="watchOn" checked /><span></span></label>
+        </div>
+        <div class="grid" id="watchGrid"></div>
+
+        <h3>Fit</h3>
+        <div class="ctl"><label>Size <output></output></label><input type="range" id="wSize" min="0.6" max="1.5" step="0.01" value="1" /></div>
+        <div class="ctl"><label>Position along arm <output></output></label><input type="range" id="wPos" min="-0.6" max="1.2" step="0.01" value="0.25" /></div>
+        <div class="ctl"><label>Rotate around wrist <output></output></label><input type="range" id="wRot" min="-180" max="180" step="1" value="0" /></div>
+        <div class="ctl"><label>Tilt <output></output></label><input type="range" id="wTilt" min="-30" max="30" step="1" value="0" /></div>
+        <div class="ctl"><label>Strap snugness <output></output></label><input type="range" id="wSnug" min="0.95" max="1.25" step="0.01" value="1.04" /></div>
+
+        <h3>Appearance</h3>
+        <div class="ctl inline"><label>Strap colour</label><input type="color" id="wStrapColor" value="#6b3f22" /><button class="tiny" id="wStrapReset">default</button></div>
+        <div class="ctl"><label>Metal shine <output></output></label><input type="range" id="wShine" min="0" max="1" step="0.01" value="0.75" /></div>
+        <div class="ctl"><label>Contact shadow <output></output></label><input type="range" id="wShadow" min="0" max="1" step="0.01" value="0.45" /></div>
+        <label class="chk"><input type="checkbox" id="wAutoLight" checked /> Match scene lighting</label>
+      </section>
+
+      <!-- TATTOO TAB -->
+      <section class="tab" id="tab-tattoo">
+        <div class="row-between">
+          <h2>Tattoo</h2>
+          <label class="switch"><input type="checkbox" id="tatOn" /><span></span></label>
+        </div>
+        <div class="grid" id="tatGrid"></div>
+        <label class="upload">⬆ Upload your own design (PNG / JPG / SVG)
+          <input type="file" id="tatUpload" accept="image/*" hidden />
+        </label>
+
+        <h3>Placement</h3>
+        <div class="seg" id="tatSide">
+          <button data-side="0" class="active">Back of wrist</button>
+          <button data-side="180">Inner wrist</button>
+          <button data-side="90">Side</button>
+        </div>
+        <div class="ctl"><label>Size <output></output></label><input type="range" id="tSize" min="0.3" max="2.5" step="0.01" value="1" /></div>
+        <div class="ctl"><label>Position along arm <output></output></label><input type="range" id="tPos" min="-0.6" max="3" step="0.01" value="0.9" /></div>
+        <div class="ctl"><label>Rotate around wrist <output></output></label><input type="range" id="tRot" min="-180" max="180" step="1" value="0" /></div>
+        <div class="ctl"><label>Design rotation <output></output></label><input type="range" id="tSpin" min="-180" max="180" step="1" value="0" /></div>
+        <label class="chk"><input type="checkbox" id="tFlip" /> Mirror design</label>
+
+        <h3>Ink &amp; skin blending</h3>
+        <div class="seg" id="tatInk">
+          <button data-ink="orig" class="active">Original</button>
+          <button data-ink="black">Black ink</button>
+          <button data-ink="tint">Custom</button>
+        </div>
+        <div class="ctl inline"><label>Ink colour</label><input type="color" id="tColor" value="#1d2b4a" /></div>
+        <div class="ctl"><label>Opacity <output></output></label><input type="range" id="tOpacity" min="0" max="1" step="0.01" value="0.88" /></div>
+        <div class="ctl"><label>Skin texture show-through <output></output></label><input type="range" id="tSkin" min="0" max="1" step="0.01" value="0.6" /></div>
+        <div class="ctl"><label>Healed / soft edges <output></output></label><input type="range" id="tSoft" min="0" max="1" step="0.01" value="0.25" /></div>
+        <div class="ctl"><label>Follow skin lighting <output></output></label><input type="range" id="tLight" min="0" max="1" step="0.01" value="0.85" /></div>
+        <label class="chk"><input type="checkbox" id="tMask" checked /> Ink only on skin (auto skin-colour mask)</label>
+      </section>
+
+      <!-- TRACKING TAB -->
+      <section class="tab" id="tab-track">
+        <h2>Tracking</h2>
+        <div class="ctl"><label>Smoothing <output></output></label><input type="range" id="kSmooth" min="0" max="1" step="0.01" value="0.6" /></div>
+        <div class="ctl"><label>Responsiveness <output></output></label><input type="range" id="kResp" min="0" max="1" step="0.01" value="0.5" /></div>
+        <div class="ctl"><label>Wrist width (cm) <output></output></label><input type="range" id="kWidth" min="4.5" max="8" step="0.1" value="5.5" /></div>
+        <div class="ctl"><label>Wrist thickness ratio <output></output></label><input type="range" id="kThick" min="0.5" max="0.9" step="0.01" value="0.68" /></div>
+        <div class="ctl"><label>Detection confidence <output></output></label><input type="range" id="kConf" min="0.3" max="0.9" step="0.05" value="0.5" /></div>
+        <label class="chk"><input type="checkbox" id="kAutoFit" checked /> Auto-fit to my arm (measures arm edges in the image)</label>
+        <label class="chk"><input type="checkbox" id="kFlipSide" /> Swap palm / back side (if watch face appears on the palm)</label>
+        <div class="ctl"><label>Hand to track</label>
+          <select id="kHand">
+            <option value="any">Any (most confident)</option>
+            <option value="left">Left hand</option>
+            <option value="right">Right hand</option>
+          </select>
+        </div>
+        <div class="info">
+          <p><b>How it works</b></p>
+          <ol>
+            <li>MediaPipe Hand Landmarker finds 21 hand keypoints (2D + metric 3D) each frame on the GPU.</li>
+            <li>A One-Euro filter removes jitter while keeping fast moves responsive.</li>
+            <li>The forearm axis and palm normal give a full 3D wrist pose; the wrist is modelled as an elliptical cylinder.</li>
+            <li>An invisible depth-only cylinder hides the far side of the strap, so items wrap round the wrist.</li>
+            <li>Tattoos are rendered by a shader that multiplies ink into the live skin colour, keeps pores and highlights, and fades at grazing angles.</li>
+          </ol>
+          <p class="small">Shortcuts: <kbd>S</kbd> snapshot · <kbd>L</kbd> landmarks · <kbd>1</kbd>–<kbd>9</kbd> pick item · <kbd>Tab</kbd> next tab</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+  <script>
+    // Opening index.html directly (file://) blocks ES modules, the WASM tracker and the camera.
+    if (location.protocol === 'file:') {
+      document.querySelector('.overlay-card').innerHTML =
+        '<h1>WristAR</h1><p style="color:#f0b34a"><b>This page was opened as a file, so the browser blocks the camera and scripts.</b></p>' +
+        '<p>Close this tab and double-click <b>start.command</b> in the wrist-tryon folder instead.<br>' +
+        '(Or in Terminal: <code>cd wrist-tryon &amp;&amp; python3 -m http.server 8123</code>, then open http://localhost:8123)</p>';
+    }
+    // Surface any startup failure instead of a silent dead page.
+    window.addEventListener('error', (e) => {
+      const s = document.getElementById('status'); if (s) { s.textContent = 'Error: ' + e.message; s.classList.remove('hide'); }
+    });
+  </script>
+</body>
+</html>
