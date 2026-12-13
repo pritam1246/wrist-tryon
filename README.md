@@ -2,6 +2,10 @@
 
 WristAR uses your webcam to show watches and tattoos on your wrist in real time. Everything runs **locally in the browser**: there's no install step, no account, no internet connection needed once the folder is on your Mac, and no video ever leaves the machine. It was built for a MacBook Air (M-series) with Chrome or Safari.
 
+## Try it online
+
+**https://pritam1246.github.io/wrist-tryon/**: open it in Chrome or Safari, click *Start camera* and allow camera access. It runs entirely in your browser: video never leaves your computer.
+
 ## Run it
 
 1. Double-click **`start.command`**. The first time, macOS may block it: right-click it, choose **Open**, then confirm.
