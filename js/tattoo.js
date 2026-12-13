@@ -3,184 +3,35 @@
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2;
-const INK = '#111318';
 
 // ------------------------------------------------------------------ designs
-// Each design: draw(ctx, w, h). Canvas alpha = ink coverage, rgb = ink colour.
-// `width` is the default physical width in wrist half-width units (~3 cm).
+// Tattoo artwork: transparent PNGs in assets/tattoos (alpha = ink coverage, rgb = ink colour).
+// `width` = physical width around the wrist, in wrist half-width units (1 unit ≈ 2.75 cm);
+// the length along the arm follows from the image's aspect ratio.
 export const DESIGNS = [
-  { id: 'mandala', name: 'Mandala', aspect: 1, width: 1.7, draw: drawMandala },
-  { id: 'rose', name: 'Rose', aspect: 0.85, width: 1.6, draw: drawRose },
-  { id: 'tribal', name: 'Tribal Band', aspect: 4, width: 5.4, draw: drawTribal },
-  { id: 'script', name: 'Script', aspect: 3, width: 2.6, draw: drawScript },
-  { id: 'compass', name: 'Compass', aspect: 1, width: 1.6, draw: drawCompass },
-  { id: 'butterfly', name: 'Butterfly', aspect: 1.25, width: 1.7, draw: drawButterfly },
-  { id: 'lotus', name: 'Lotus', aspect: 1.4, width: 1.9, draw: drawLotus },
-  { id: 'pulse', name: 'Heartbeat', aspect: 3.2, width: 2.9, draw: drawPulse },
+  { id: 'eye', name: 'Thorned Eye', src: 'assets/tattoos/eye.png', width: 1.9 },
+  { id: 'flame', name: 'Flame', src: 'assets/tattoos/flame.png', width: 1.4 },
+  { id: 'tiger-sun', name: 'Tiger & Sun', src: 'assets/tattoos/tiger-sun.png', width: 1.3 },
+  { id: 'tiger-ink', name: 'Ink Tiger', src: 'assets/tattoos/tiger-ink.png', width: 1.9 },
+  { id: 'samurai', name: 'Samurai', src: 'assets/tattoos/samurai.png', width: 1.4 },
+  { id: 'dragon', name: 'Dragon', src: 'assets/tattoos/dragon.png', width: 1.7 },
+  { id: 'phoenix', name: 'Phoenix', src: 'assets/tattoos/phoenix.png', width: 2.0 },
+  { id: 'scorpion', name: 'Scorpion', src: 'assets/tattoos/scorpion.png', width: 1.8 },
 ];
 
-function drawMandala(c, w, h) {
-  c.translate(w / 2, h / 2); const R = w * 0.47;
-  c.strokeStyle = INK; c.fillStyle = INK; c.lineCap = 'round';
-  const petals = (n, r0, r1, wid, fill) => {
-    for (let i = 0; i < n; i++) {
-      c.save(); c.rotate((i / n) * TAU); c.beginPath(); c.moveTo(0, -r0);
-      c.quadraticCurveTo(wid, -(r0 + r1) / 2, 0, -r1); c.quadraticCurveTo(-wid, -(r0 + r1) / 2, 0, -r0);
-      fill ? c.fill() : c.stroke(); c.restore();
-    }
-  };
-  c.lineWidth = w * 0.013;
-  c.beginPath(); c.arc(0, 0, R * 0.1, 0, TAU); c.fill();
-  c.beginPath(); c.arc(0, 0, R * 0.18, 0, TAU); c.stroke();
-  petals(8, R * 0.18, R * 0.42, R * 0.12, false);
-  petals(8, R * 0.22, R * 0.36, R * 0.04, true);
-  c.save(); c.rotate(TAU / 16); petals(8, R * 0.3, R * 0.6, R * 0.16, false); c.restore();
-  c.beginPath(); c.arc(0, 0, R * 0.64, 0, TAU); c.stroke();
-  for (let i = 0; i < 32; i++) { const a = (i / 32) * TAU; c.beginPath(); c.arc(Math.cos(a) * R * 0.7, Math.sin(a) * R * 0.7, R * 0.025, 0, TAU); c.fill(); }
-  petals(16, R * 0.76, R * 0.98, R * 0.09, false);
-  petals(16, R * 0.8, R * 0.9, R * 0.03, true);
-  c.lineWidth = w * 0.004;
-  for (let i = 0; i < 64; i++) { c.save(); c.rotate((i / 64) * TAU); c.beginPath(); c.moveTo(0, -R * 0.66); c.lineTo(0, -R * 0.74); c.stroke(); c.restore(); }
-}
-
-function drawRose(c, w, h) {
-  c.translate(w / 2, h * 0.4); const R = w * 0.26;
-  // leaves
-  const leaf = (x, y, a, s) => {
-    c.save(); c.translate(x, y); c.rotate(a); c.scale(s, s);
-    const g = c.createLinearGradient(0, 0, R * 1.2, 0); g.addColorStop(0, '#1f5a2a'); g.addColorStop(1, '#3d8c3c');
-    c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(R * 0.6, -R * 0.45, R * 1.25, 0); c.quadraticCurveTo(R * 0.6, R * 0.45, 0, 0); c.fill();
-    c.strokeStyle = INK; c.lineWidth = w * 0.006; c.stroke();
-    c.beginPath(); c.moveTo(0, 0); c.lineTo(R * 1.1, 0); c.lineWidth = w * 0.003; c.stroke(); c.restore();
-  };
-  c.strokeStyle = INK; c.lineWidth = w * 0.012; c.beginPath(); c.moveTo(0, R * 0.6); c.bezierCurveTo(R * 0.2, R * 1.6, -R * 0.3, R * 2.2, R * 0.1, R * 2.75); c.stroke();
-  leaf(R * 0.05, R * 1.35, -0.5, 0.9); leaf(-R * 0.05, R * 1.9, Math.PI + 0.5, 0.8);
-  // bloom
-  const g = c.createRadialGradient(-R * 0.2, -R * 0.2, R * 0.1, 0, 0, R * 1.1);
-  g.addColorStop(0, '#e2304a'); g.addColorStop(1, '#8a0f22');
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill();
-  c.strokeStyle = INK; c.lineWidth = w * 0.009; c.lineCap = 'round';
-  // outer petals
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU + 0.3; c.save(); c.rotate(a);
-    c.beginPath(); c.arc(0, -R * 0.35, R * 0.68, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); c.restore();
-  }
-  // spiral centre
-  c.beginPath();
-  for (let t = 0; t < 4.2 * Math.PI; t += 0.05) { const r = R * 0.06 + t * R * 0.045; const x = Math.cos(t) * r, y = Math.sin(t) * r * 0.85; t === 0 ? c.moveTo(x, y) : c.lineTo(x, y); }
-  c.stroke();
-  c.beginPath(); c.arc(0, 0, R, 0, TAU); c.lineWidth = w * 0.012; c.stroke();
-  // shading dots
-  c.fillStyle = 'rgba(10,10,14,0.55)';
-  for (let i = 0; i < 220; i++) { const a = Math.random() * TAU, r = R * (0.75 + Math.random() * 0.24); c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, w * 0.0025, 0, TAU); c.fill(); }
-}
-
-function drawTribal(c, w, h) {
-  c.fillStyle = INK; const n = 6, seg = w / n;
-  for (let i = 0; i < n; i++) {
-    const x = i * seg;
-    c.beginPath();
-    c.moveTo(x, h * 0.5);
-    c.bezierCurveTo(x + seg * 0.25, h * 0.05, x + seg * 0.7, h * 0.05, x + seg, h * 0.3);
-    c.bezierCurveTo(x + seg * 0.7, h * 0.22, x + seg * 0.4, h * 0.3, x + seg * 0.32, h * 0.5);
-    c.bezierCurveTo(x + seg * 0.4, h * 0.7, x + seg * 0.7, h * 0.78, x + seg, h * 0.7);
-    c.bezierCurveTo(x + seg * 0.7, h * 0.95, x + seg * 0.25, h * 0.95, x, h * 0.5);
-    c.fill();
-    // inner spike
-    c.beginPath(); c.moveTo(x + seg * 0.45, h * 0.5); c.quadraticCurveTo(x + seg * 0.75, h * 0.42, x + seg * 1.02, h * 0.5);
-    c.quadraticCurveTo(x + seg * 0.75, h * 0.58, x + seg * 0.45, h * 0.5); c.fill();
-  }
-  c.fillRect(0, h * 0.02, w, h * 0.04); c.fillRect(0, h * 0.94, w, h * 0.04);
-}
-
-function drawScript(c, w, h) {
-  c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.font = `${h * 0.52}px "Snell Roundhand", "Brush Script MT", "Apple Chancery", cursive`;
-  c.fillText('Carpe Diem', w / 2, h * 0.48);
-  c.strokeStyle = INK; c.lineWidth = h * 0.012; c.beginPath();
-  c.moveTo(w * 0.12, h * 0.86); c.bezierCurveTo(w * 0.4, h * 0.76, w * 0.6, h * 0.96, w * 0.88, h * 0.84); c.stroke();
-}
-
-function drawCompass(c, w, h) {
-  c.translate(w / 2, h / 2); const R = w * 0.46;
-  c.strokeStyle = INK; c.fillStyle = INK; c.lineWidth = w * 0.01;
-  c.beginPath(); c.arc(0, 0, R * 0.98, 0, TAU); c.stroke();
-  c.beginPath(); c.arc(0, 0, R * 0.86, 0, TAU); c.stroke();
-  c.lineWidth = w * 0.004;
-  for (let i = 0; i < 72; i++) { c.save(); c.rotate((i / 72) * TAU); c.beginPath(); c.moveTo(0, -R * 0.86); c.lineTo(0, -R * (i % 9 === 0 ? 0.76 : 0.81)); c.stroke(); c.restore(); }
-  const star = (n, r1, r2, half) => {
-    for (let i = 0; i < n; i++) {
-      c.save(); c.rotate((i / n) * TAU);
-      c.beginPath(); c.moveTo(0, -r1); c.lineTo(r2, 0); c.lineTo(0, 0); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(0, -r1); c.lineTo(-r2, 0); c.lineTo(0, 0); c.closePath(); half ? c.stroke() : c.fill(); c.restore();
-    }
-  };
-  c.lineWidth = w * 0.005;
-  c.save(); c.rotate(TAU / 8); star(4, R * 0.5, R * 0.08, true); c.restore();
-  star(4, R * 0.74, R * 0.12, true);
-  c.beginPath(); c.arc(0, 0, R * 0.06, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.stroke();
-  c.fillStyle = INK; c.font = `700 ${R * 0.2}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText('N', 0, -R * 0.66 - R * 0.28 + R * 0.06);
-}
-
-function drawButterfly(c, w, h) {
-  c.translate(w / 2, h / 2); const S = h * 0.45;
-  const wing = (flip) => {
-    c.save(); c.scale(flip, 1);
-    const g = c.createRadialGradient(S * 0.5, -S * 0.3, S * 0.05, S * 0.5, -S * 0.3, S);
-    g.addColorStop(0, '#5fd3ff'); g.addColorStop(0.6, '#1b5fbf'); g.addColorStop(1, '#0b1f4a');
-    c.fillStyle = g; c.strokeStyle = INK; c.lineWidth = w * 0.008;
-    c.beginPath(); c.moveTo(0, -S * 0.1); c.bezierCurveTo(S * 0.3, -S * 1.05, S * 1.25, -S * 1.0, S * 1.05, -S * 0.25);
-    c.bezierCurveTo(S * 0.95, 0, S * 0.4, 0.02 * S, 0, 0); c.fill(); c.stroke();
-    const g2 = c.createRadialGradient(S * 0.4, S * 0.4, S * 0.05, S * 0.4, S * 0.4, S * 0.7);
-    g2.addColorStop(0, '#5fd3ff'); g2.addColorStop(1, '#0d2c66'); c.fillStyle = g2;
-    c.beginPath(); c.moveTo(0, S * 0.02); c.bezierCurveTo(S * 0.7, S * 0.05, S * 0.95, S * 0.55, S * 0.55, S * 0.85);
-    c.bezierCurveTo(S * 0.3, S * 1.0, S * 0.1, S * 0.6, 0, S * 0.15); c.fill(); c.stroke();
-    c.fillStyle = INK;
-    for (const [x, y, r] of [[0.85, -0.55, 0.07], [0.65, -0.72, 0.05], [0.95, -0.35, 0.04], [0.5, 0.6, 0.06]]) { c.beginPath(); c.arc(x * S, y * S, r * S, 0, TAU); c.fill(); }
-    c.lineWidth = w * 0.004; c.beginPath(); c.moveTo(0, -S * 0.05); c.quadraticCurveTo(S * 0.5, -S * 0.4, S * 0.9, -S * 0.5); c.stroke();
-    c.restore();
-  };
-  wing(1); wing(-1);
-  c.fillStyle = INK; c.beginPath(); c.ellipse(0, S * 0.05, S * 0.06, S * 0.45, 0, 0, TAU); c.fill();
-  c.strokeStyle = INK; c.lineWidth = w * 0.005;
-  for (const s of [1, -1]) { c.beginPath(); c.moveTo(0, -S * 0.35); c.quadraticCurveTo(s * S * 0.15, -S * 0.8, s * S * 0.3, -S * 0.9); c.stroke(); }
-}
-
-function drawLotus(c, w, h) {
-  c.translate(w / 2, h * 0.62); const S = h * 0.5;
-  c.strokeStyle = INK; c.lineWidth = w * 0.006; c.lineJoin = 'round';
-  const petal = (a, len, wid, col) => {
-    c.save(); c.rotate(a); c.beginPath(); c.moveTo(0, 0);
-    c.bezierCurveTo(wid, -len * 0.3, wid * 0.6, -len * 0.8, 0, -len); c.bezierCurveTo(-wid * 0.6, -len * 0.8, -wid, -len * 0.3, 0, 0);
-    c.fillStyle = col; c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(0, -len * 0.15); c.lineTo(0, -len * 0.8); c.lineWidth = w * 0.003; c.stroke(); c.restore();
-  };
-  const angs = [-1.25, 1.25, -0.85, 0.85, -0.42, 0.42, 0];
-  angs.forEach((a, i) => petal(a, S * (i === 6 ? 1.15 : 0.85 + 0.1 * (i >> 1)), S * 0.32, i === 6 ? '#c66bd6' : i > 3 ? '#a24fbf' : '#7a3196'));
-  c.beginPath(); c.moveTo(-S * 1.3, S * 0.08); c.quadraticCurveTo(0, S * 0.3, S * 1.3, S * 0.08); c.lineWidth = w * 0.007; c.stroke();
-  c.fillStyle = INK; for (let i = -4; i <= 4; i++) { c.beginPath(); c.arc(i * S * 0.24, S * 0.32 + Math.abs(i) * -S * 0.025, S * 0.03, 0, TAU); c.fill(); }
-}
-
-function drawPulse(c, w, h) {
-  c.strokeStyle = INK; c.lineWidth = h * 0.05; c.lineJoin = 'round'; c.lineCap = 'round';
-  const y = h * 0.55; c.beginPath(); c.moveTo(w * 0.03, y); c.lineTo(w * 0.3, y); c.lineTo(w * 0.34, y - h * 0.18); c.lineTo(w * 0.38, y + h * 0.3);
-  c.lineTo(w * 0.43, y - h * 0.42); c.lineTo(w * 0.47, y + h * 0.08); c.lineTo(w * 0.5, y); c.lineTo(w * 0.6, y); c.stroke();
-  // heart
-  c.save(); c.translate(w * 0.7, y - h * 0.02); const s = h * 0.33;
-  c.fillStyle = '#c4162a';
-  c.beginPath(); c.moveTo(0, s * 0.35); c.bezierCurveTo(-s * 1.1, -s * 0.35, -s * 0.5, -s * 1.1, 0, -s * 0.5);
-  c.bezierCurveTo(s * 0.5, -s * 1.1, s * 1.1, -s * 0.35, 0, s * 0.35); c.fill(); c.lineWidth = h * 0.035; c.stroke(); c.restore();
-  c.beginPath(); c.moveTo(w * 0.8, y); c.lineTo(w * 0.97, y); c.stroke();
-}
-
-export function designCanvas(def) {
-  const base = 1024;
-  const w = def.aspect >= 1 ? base * Math.min(def.aspect, 2) : base * def.aspect;
-  const h = def.aspect >= 1 ? w / def.aspect : base;
-  const cv = document.createElement('canvas'); cv.width = Math.round(w); cv.height = Math.round(h);
-  const c = cv.getContext('2d'); def.draw(c, cv.width, cv.height);
-  return cv;
+const designCache = new Map();
+/** Load a design's artwork into a canvas (cached). */
+export function loadDesign(def) {
+  if (!designCache.has(def.id)) designCache.set(def.id, new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+      cv.getContext('2d').drawImage(img, 0, 0); res(cv);
+    };
+    img.onerror = () => rej(new Error('Could not load ' + def.src));
+    img.src = def.src;
+  }));
+  return designCache.get(def.id);
 }
 
 export function designThumbnail(cv) {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
 import { createHandLandmarker, LandmarkSmoother, pickHand, solveWristPose } from './tracking.js';
 import { WATCHES, Watch, watchThumbnail } from './watch.js';
-import { DESIGNS, designCanvas, designThumbnail, canvasFromFile, Tattoo, makeOccluder, makeShadowBand } from './tattoo.js';
+import { DESIGNS, loadDesign, designThumbnail, canvasFromFile, Tattoo, makeOccluder, makeShadowBand } from './tattoo.js';
 import { DemoHand } from './demo.js';
 
 const $ = (id) => document.getElementById(id);
@@ -70,21 +70,31 @@ window.addEventListener('resize', fitCanvases);
 setSize(1280, 720);
 
 // ------------------------------------------------------------------ items
-function selectWatch(i) {
-  S.watchIdx = i;
+let watchReq = 0;
+async function selectWatch(i) {
+  S.watchIdx = i; const req = ++watchReq;
+  document.querySelectorAll('#watchGrid .item').forEach((el, j) => el.classList.toggle('active', j === i));
+  status(`Loading ${WATCHES[i].name}…`);
+  let w;
+  try { w = await Watch.load(WATCHES[i], envMap); }
+  catch (err) { console.error(err); status(`Could not load ${WATCHES[i].name}`, 3000); return; }
+  if (req !== watchReq) { w.dispose(); return; }        // a newer selection won
   if (watch) { rig.remove(watch.group); watch.dispose(); }
-  watch = new Watch(WATCHES[i], envMap);
+  watch = w;
   $('wStrapColor').value = WATCHES[i].strapColor;
   watch.setShine(val('wShine'));
   rig.add(watch.group);
-  document.querySelectorAll('#watchGrid .item').forEach((el, j) => el.classList.toggle('active', j === i));
+  $('status').classList.add('hide');
 }
 
-const designs = DESIGNS.map(d => ({ def: d, canvas: designCanvas(d) }));
-function selectTattoo(i) {
-  S.tatIdx = i; const d = designs[i];
-  tattoo.setDesign(d.def, d.canvas);
+const designs = DESIGNS.map(d => ({ def: d, canvas: null }));
+let tatReq = 0;
+async function selectTattoo(i) {
+  S.tatIdx = i; const req = ++tatReq; const d = designs[i];
   document.querySelectorAll('#tatGrid .item').forEach((el, j) => el.classList.toggle('active', j === i));
+  try { if (!d.canvas) d.canvas = await loadDesign(d.def); }
+  catch (err) { console.error(err); status(`Could not load ${d.def.name}`, 3000); return; }
+  if (req === tatReq) tattoo.setDesign(d.def, d.canvas);
 }
 
 function addGridItem(grid, img, label, onClick) {
@@ -92,8 +102,14 @@ function addGridItem(grid, img, label, onClick) {
   el.innerHTML = `<img alt="" src="${img}"><span>${label}</span>`;
   el.addEventListener('click', onClick); grid.appendChild(el); return el;
 }
-WATCHES.forEach((w, i) => addGridItem($('watchGrid'), watchThumbnail(w), w.name, () => { selectWatch(i); setOn('watch', true); }));
-designs.forEach((d, i) => addGridItem($('tatGrid'), designThumbnail(d.canvas), d.def.name, () => { selectTattoo(i); setOn('tat', true); }));
+WATCHES.forEach((w, i) => {
+  const el = addGridItem($('watchGrid'), 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', w.name, () => { selectWatch(i); setOn('watch', true); });
+  watchThumbnail(w).then(url => { el.querySelector('img').src = url; }).catch(console.error);
+});
+designs.forEach((d, i) => {
+  const el = addGridItem($('tatGrid'), 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', d.def.name, () => { selectTattoo(i); setOn('tat', true); });
+  loadDesign(d.def).then(cv => { d.canvas = cv; el.querySelector('img').src = designThumbnail(cv); }).catch(console.error);
+});
 selectWatch(0); selectTattoo(0);
 
 $('tatUpload').addEventListener('change', async (e) => {
@@ -173,7 +189,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-let statusTimer;
+var statusTimer;
 function status(msg, ms = 0) {
   const el = $('status'); el.textContent = msg; el.classList.remove('hide');
   clearTimeout(statusTimer); if (ms) statusTimer = setTimeout(() => el.classList.add('hide'), ms);
@@ -417,18 +433,15 @@ function updateRig(pose) {
     watch.group.visible = S.watchOn;
     shadow.visible = S.watchOn;
     const snug = val('wSnug'), wsize = val('wSize');
-    watch.setFit(thick, snug);
     const y = -val('wPos') * along2local;
     watch.group.position.set(0, y, 0);
     watch.group.rotation.set(deg(val('wTilt')), deg(val('wRot')), 0, 'YXZ');
-    watch.caseGroup.scale.setScalar(wsize);
-    watch.strap.scale.set(1, wsize, 1);
-    // 12 o'clock toward the thumb side, like a real watch on either wrist
+    // crown toward the fingers on the left wrist, toward the elbow on the right (as worn)
     const thumb = sub3(pose.pToDisp(pose.P(5)), pose.pToDisp(pose.P(17)));
-    watch.caseGroup.rotation.z = dot3(thumb, X) >= 0 ? 0 : Math.PI;
+    watch.place({ thick, snug, size: wsize, flip: dot3(thumb, X) >= 0 });
     // contact shadow follows strap
     shadow.position.y = y; shadow.rotation.set(deg(val('wTilt')), deg(val('wRot')), 0, 'YXZ');
-    const su = shadow.material.uniforms; su.uB.value = thick; su.uStrap.value = watch.def.strapW * wsize; su.uW.value = watch.def.strapW * wsize + 0.6; su.uStrength.value = val('wShadow');
+    const su = shadow.material.uniforms; su.uB.value = thick; su.uStrap.value = watch.strapW; su.uW.value = watch.strapW + 0.6; su.uStrength.value = val('wShadow');
   }
 
   // tattoo

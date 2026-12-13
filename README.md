@@ -18,8 +18,8 @@ WristAR uses your webcam to show watches and tattoos on your wrist in real time.
 
 | | |
 |---|---|
-| **6 watches** | Classic Steel, Midnight Diver, Royal Gold (link bracelet), Smart Watch, Rose Minimal (mesh), Racing Chrono. They're 3D models built in code, with real reflections (environment map), a domed crystal, and **live working dials** that show the current time with a sweeping seconds hand. |
-| **8 tattoos + upload** | Mandala, Rose, Tribal Band (wraps all the way round), Script, Compass, Butterfly, Lotus, Heartbeat. You can also **upload your own** PNG, JPG or SVG. On a white-background image, dark pixels become ink automatically. |
+| **2 watch models** | Rose Gold Classic (leather strap) and Hero Gauntlet: 3D GLB models (`models/watches/`) whose band loop is scaled onto your measured wrist, so they wrap round it and turn with it. Real reflections come from an environment map, and the strap colour can be tinted. |
+| **8 tattoos + upload** | Thorned Eye, Flame, Tiger & Sun, Ink Tiger, Samurai, Dragon, Phoenix, Scorpion: transparent PNGs in `assets/tattoos/`. You can also **upload your own** PNG, JPG or SVG. On a white-background image, dark pixels become ink automatically. |
 | **Fit controls** | Size, position along the arm, rotation around the wrist, tilt, and strap snugness. |
 | **Appearance** | Strap colour, metal shine, contact shadow, and automatic matching of the scene lighting. |
 | **Tattoo realism** | Opacity, ink mode (original / black / custom colour), how much skin texture shows through, "healed" soft edges, and how closely the ink follows skin lighting. Placement on the back of the wrist, inner wrist or side, plus in-plane rotation and mirroring. |
@@ -27,6 +27,15 @@ WristAR uses your webcam to show watches and tattoos on your wrist in real time.
 | **Extras** | Landmark/axis debug overlay, mirror toggle, camera picker, PNG snapshots, FPS counter. |
 
 **Shortcuts:** `S` snapshot · `L` landmarks · `1`–`9` pick an item in the current tab · `Tab` next tab · double-click any slider to reset it.
+
+### Adding your own watch model
+
+Add an entry to `WATCHES` in `js/watch.js`. Give it the model file and a short fit spec:
+- which model axis runs across the wrist, along the arm, and out of the watch face;
+- the centre of the band loop;
+- the loop's inner half-width and half-height.
+
+The app scales the loop onto your wrist from that.
 
 ## How it works (for the presentation)
 
@@ -38,7 +47,7 @@ webcam frame ─► MediaPipe Hand Landmarker (GPU, WASM) ─► 21 keypoints (2
                  ├─ video background plane
                  ├─ invisible depth-only "arm" (elliptical cylinder)  → hides far side of strap/tattoo
                  ├─ contact-shadow band
-                 ├─ watch (strap wraps the ellipse, case on the back of the wrist)
+                 ├─ watch model (band loop scaled onto the ellipse, face on the back of the wrist)
                  └─ tattoo shader patch on the arm surface
 ```
 
@@ -66,16 +75,18 @@ wrist-tryon/
   css/style.css
   js/main.js          app, render loop, UI wiring, light estimation, snapshots
   js/tracking.js      MediaPipe setup, One-Euro filter, wrist-pose solver
-  js/watch.js         procedural watch models, live dials, strap textures
-  js/tattoo.js        tattoo designs, skin-blend shader, occluder, contact shadow
+  js/watch.js         loads the GLB watches and fits their band onto the wrist
+  js/tattoo.js        tattoo design list, skin-blend shader, occluder, contact shadow
   js/demo.js          synthetic hand for camera-free demos
   vendor/             three.js r170 and MediaPipe tasks-vision 0.10.18 (bundled for offline use)
   models/hand_landmarker.task
+  models/watches/     the two watch models (textures shrunk to 1024 px WebP, meshes simplified)
+  assets/tattoos/     tattoo artwork with backgrounds cut out
   start.command       double-click launcher
   serve.py            local server with no-cache headers (always serves the latest code)
 ```
 
-URL shortcuts (handy for a scripted demo): `?demo&watch=2&tattoo=4&side=180&turn=180&debug`
+URL shortcuts (handy for a scripted demo): `?demo&watch=1&tattoo=4&side=180&turn=180&debug`
 
 ## Tips for a good demo
 
